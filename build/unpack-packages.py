@@ -37,27 +37,30 @@ def main():
         print(__doc__)
         return 2
     assets, bundle = sys.argv[1], sys.argv[2]
-    cat = json.load(open(os.path.join(assets, "catalog.json"), encoding="utf-8"))
+    reg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packages.json")
+    reg = json.load(open(reg_path, encoding="utf-8"))
     ok = 0
-    for e in cat.get("packages", []):
-        fname = e.get("file") or os.path.basename(e.get("path", ""))
+    for pkg in reg.get("packages", []):
+        pid = pkg["id"]
+        kind = pkg["kind"]
+        fname = f"{pid}-{pkg['version']}.zip"
         zp = os.path.join(assets, fname)
         if not os.path.isfile(zp):
-            print(f"  ! 缺少资产 {fname}（跳过 {e['id']}）")
+            print(f"  ! 缺少资产 {fname}（跳过 {pid}）")
             continue
-        pid = e["id"]
         with zipfile.ZipFile(zp) as z:
-            if e.get("kind") == "library":
+            if kind == "library":
                 safe_extract(z, "pawncc/include/", os.path.join(bundle, "pawnlibs", pid))
             else:
                 outdir = os.path.join(bundle, "plugins", pid)
                 os.makedirs(outdir, exist_ok=True)
-                install_to = e.get("installTo", "components")
-                binary = e["binary"]
+                install_to = "components" if kind == "component" else "plugins"
+                binary = pkg["binary"]
                 with z.open(f"{install_to}/{binary}") as src, \
                         open(os.path.join(outdir, binary), "wb") as dst:
                     dst.write(src.read())
-                for inc in e.get("includes") or ([e["include"]] if e.get("include") else []):
+                incs = pkg.get("includes") or ([pkg["include"]] if pkg.get("include") else [])
+                for inc in incs:
                     with z.open("pawncc/include/" + inc) as src, \
                             open(os.path.join(outdir, os.path.basename(inc)), "wb") as dst:
                         dst.write(src.read())
