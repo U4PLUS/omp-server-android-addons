@@ -41,21 +41,19 @@ mkdir -p "$DEPS" "$SRC_DIR"
 cd "$SRC_DIR"
 
 # ---- 下载工具 ----
-GH_MIRROR="https://ghfast.top/"
+# 候选顺序：直连（GitHub Actions 上稳定）→ gh-proxy.org → ghfast.top
+MIRRORS=("" "https://gh-proxy.org/" "https://ghfast.top/")
 fetch() { # fetch <url> <outfile>
-  local url="$1" out="$2" attempt=1 max_attempts=5
+  local url="$1" out="$2" attempt=1 max_attempts=3
   [ -f "$out" ] && { log "已存在 $(basename "$out")，跳过下载"; return 0; }
-  # GitHub 直连不稳，走镜像
-  case "$url" in
-    https://github.com/*) url="$GH_MIRROR$url" ;;
-    https://archives.boost.io/*) url="$GH_MIRROR$url" ;;
-    https://sourceforge.net/*) ;;  # sourceforge 直接用原 URL，不加前缀
-  esac
   while [ $attempt -le $max_attempts ]; do
-    log "下载 $url (尝试 $attempt/$max_attempts)"
-    if curl -fL --retry 2 --retry-delay 5 -o "$out" "$url"; then
-      return 0
-    fi
+    for prefix in "${MIRRORS[@]}"; do
+      local candidate="${prefix}${url}"
+      log "下载 $candidate (尝试 $attempt/$max_attempts)"
+      if curl -fL --connect-timeout 20 --retry 2 --retry-delay 5 -o "$out" "$candidate"; then
+        return 0
+      fi
+    done
     attempt=$((attempt + 1))
     sleep 3
   done
@@ -132,7 +130,7 @@ fi
 # =============================================================================
 if [ ! -f "$DEPS/boost_1_78_0/stage/lib/libboost_system.a" ]; then
   log "构建 boost 1.78.0 (static, android arm64) [第 3/4 步]"
-  # 官方归档 archives.boost.io 通过 ghfast.top 代理（稳定），sourceforge 作为备选
+  # 官方归档 archives.boost.io（自动尝试镜像/直连），sourceforge 作为备选
   if ! fetch "https://archives.boost.io/release/1.78.0/source/boost_1_78_0.tar.bz2" boost.tar.bz2; then
     log "archives.boost.io 失败，尝试 sourceforge..."
     fetch "https://sourceforge.net/projects/boost/files/boost/1.78.0/boost_1_78_0.tar.bz2/download" boost.tar.bz2 \
