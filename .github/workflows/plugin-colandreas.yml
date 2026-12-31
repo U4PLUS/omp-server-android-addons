@@ -1,6 +1,6 @@
 name: plugin-colandreas
 
-# 只构建 ColAndreas（arm64）用于移植迭代与冒烟测试；正式出包仍走 build.yml。
+# 只构建 ColAndreas（arm64）用于移植迭代与冒烟测试；发布资源包走 plugin-release.yml 或 packages.yml。
 # 依赖：NDK + Bullet 2.89 静态库（本脚本内构建，命中缓存则秒过）。
 on:
   workflow_dispatch:

@@ -14,8 +14,8 @@ fi
 if [ ! -d "$DEST/.git" ]; then
   git clone --depth 1 --branch android https://github.com/U4PLUS/open.mp.git "$DEST"
 fi
-# 上游 SDK 子模块（include 与 glm/span-lite 等头文件库）
-git -C "$DEST" submodule update --init --depth 1 SDK
+# 上游 SDK 子模块及其嵌套子模块（include 与 glm/span-lite 等头文件库）
+git -C "$DEST" submodule update --init --recursive --depth 1 SDK
 
 test -d "$DEST/SDK/include"
 test -d "$DEST/SDK/lib"

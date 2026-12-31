@@ -35,15 +35,32 @@ The Android app's **Resources / 资源市场** downloads `catalog.json` and pack
 
 ## Related repositories
 
-- **App + core server build**: https://github.com/U4PLUS/omp-server-android
+- **App + core server build (main)**: https://github.com/U4PLUS/omp-server-android
 - **open.mp Android fork**: https://github.com/U4PLUS/open.mp (branch `android`)
+- **Pawn compiler Android fork** (`open.mp/lib/pawn`): https://github.com/U4PLUS/compiler (branch `android`)
 
 ## Releases and CI
 
-- **`packages`** (rolling, pre-release): `catalog.json` plus one zip per resource. Each zip uses the server directory layout (`components/…`, `plugins/…`, `pawncc/include/…`) so the app can install it directly. The app source has adapted its resource index and download URLs to this repository.
-- **`plugin-release.yml`** (manual): build one plugin from source for arm64 and update that entry in the `packages` Release. Requires Android NDK 27.2.12479018; open.mp SDK is fetched by `build/fetch-omp-sdk.sh`.
-- **`packages.yml`** (manual): download the current `packages` assets, restore the bundle layout, re-run packaging/verification against `build/packages.json`, and republish the `packages` Release.
-- **`plugin-mysql.yml` / `plugin-colandreas.yml`** (manual): fast iteration builds with readelf validation and Pawn smoke-test compilation.
+### Release policy
+
+- **`packages`** is a rolling pre-release (`prerelease=true`, `make_latest=false`) containing `catalog.json` and one zip per resource. Each zip uses the server directory layout (`components/…`, `plugins/…`, `pawncc/include/…`) so the app can install it directly.
+- The Android app's resource market always downloads the index and packages from **this repository's** `packages` Release; the main repository no longer hosts resource packages.
+- Only publish verified complete packages: packaging and verification are part of every workflow, and `packages.yml` runs `verify-packages.py --require-all`.
+
+### Workflows
+
+| Workflow | Trigger | Goal |
+|---|---|---|
+| `plugin-release.yml` | manual: choose a plugin/component, optional `publish` | Build one resource for arm64, merge its entry into `catalog.json` (keeping other entries), verify and optionally update the `packages` Release |
+| `packages.yml` | manual | Download current `packages` assets, restore the bundle, repackage everything against `build/packages.json`, verify with `--require-all`, republish `packages` |
+| `plugin-mysql.yml` / `plugin-colandreas.yml` | manual | Fast build of one plugin with `llvm-readelf` inspection, Pawn smoke-test compilation using `pawncc-include/`; artifacts uploaded, no release published |
+
+### Adding or updating a resource
+
+1. Update the plugin source under `plugins/<id>/` and/or metadata/version in `build/packages.json`.
+2. For a single package: run `plugin-release.yml` and keep `publish=false` first to inspect the artifact; rerun with `publish=true` when ready.
+3. For registry-wide changes (new package, metadata/version bump): run `packages.yml` after assets exist, or build the new package first with `plugin-release.yml`.
+4. Always check that `catalog.json` contains the expected entries and URLs point to `https://github.com/U4PLUS/omp-server-android-addons/releases/download/packages/...`.
 
 ## Build locally (Linux)
 

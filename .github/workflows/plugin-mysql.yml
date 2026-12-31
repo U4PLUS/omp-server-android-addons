@@ -1,6 +1,6 @@
 name: plugin-mysql
 
-# 只构建 MySQL 组件（arm64）用于快速迭代；正式出包仍走 build.yml。
+# 只构建 MySQL 组件（arm64）用于快速迭代与冒烟测试；发布资源包走 plugin-release.yml 或 packages.yml。
 on:
   workflow_dispatch:
 
